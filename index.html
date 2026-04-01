@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formenerkennung mit neuronalem Netz</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(1100px, 100%);
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.12);
+      padding: 32px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 28px;
+      font-size: 28px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .panel {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 20px;
+      padding: 20px;
+      min-height: 420px;
+    }
+
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .shape-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      background: white;
+      border-radius: 16px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .shape-option:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+    }
+
+    .shape-option.selected {
+      border-color: #2563eb;
+    }
+
+    .shape-preview {
+      width: 120px;
+      height: 120px;
+      background: #eef2ff;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .network-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    svg {
+      width: 100%;
+      height: 360px;
+    }
+
+    .node {
+      fill: white;
+      stroke: #94a3b8;
+      stroke-width: 2;
+      transition: fill 0.4s ease, stroke 0.4s ease, transform 0.4s ease;
+    }
+
+    .node.active {
+      fill: #93c5fd;
+      stroke: #2563eb;
+    }
+
+    .node.output-active {
+      fill: #86efac;
+      stroke: #16a34a;
+    }
+
+    .edge {
+      stroke: #cbd5e1;
+      stroke-width: 2;
+      transition: stroke 0.4s ease, stroke-width 0.4s ease;
+    }
+
+    .edge.active {
+      stroke: #2563eb;
+      stroke-width: 4;
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .output-item {
+      background: white;
+      border: 2px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 22px;
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      transition: all 0.35s ease;
+    }
+
+    .output-item.active {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      color: #166534;
+      transform: scale(1.02);
+    }
+
+    .output-item.inactive {
+      opacity: 0.5;
+    }
+
+    .bottom {
+      display: flex;
+      justify-content: center;
+      margin-top: 28px;
+    }
+
+    button {
+      border: none;
+      background: #2563eb;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 16px 34px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+    }
+
+    button:hover {
+      background: #1d4ed8;
+      transform: translateY(-2px);
+    }
+
+    .status {
+      text-align: center;
+      margin-top: 14px;
+      min-height: 24px;
+      color: #475569;
+      font-size: 15px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        min-height: auto;
+      }
+
+      svg {
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Formenerkennung mit einem kleinen neuronalen Netz</h1>
+
+    <div class="layout">
+      <div class="panel left-panel">
+        <label class="shape-option selected" data-shape="triangle">
+          <input type="radio" name="shape" value="triangle" checked />
+          <div class="shape-preview" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="100" height="100">
+              <polygon points="60,18 102,96 18,96" fill="#2563eb"></polygon>
+            </svg>
+          </div>
+        </label>
+
+        <label class="shape-option" data-shape="circle">
+          <input type="radio" name="shape" value="circle" />
+          <div class="shape-preview" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="100" height="100">
+              <circle cx="60" cy="60" r="40" fill="#dc2626"></circle>
+            </svg>
+          </div>
+        </label>
+      </div>
+
+      <div class="panel network-panel">
+        <svg viewBox="0 0 500 360" aria-label="Neuronales Netz">
+          <line id="e1" class="edge" x1="90" y1="110" x2="220" y2="80"></line>
+          <line id="e2" class="edge" x1="90" y1="110" x2="220" y2="180"></line>
+          <line id="e3" class="edge" x1="90" y1="250" x2="220" y2="80"></line>
+          <line id="e4" class="edge" x1="90" y1="250" x2="220" y2="180"></line>
+
+          <line id="e5" class="edge" x1="250" y1="80" x2="380" y2="110"></line>
+          <line id="e6" class="edge" x1="250" y1="80" x2="380" y2="250"></line>
+          <line id="e7" class="edge" x1="250" y1="180" x2="380" y2="110"></line>
+          <line id="e8" class="edge" x1="250" y1="180" x2="380" y2="250"></line>
+
+          <circle id="n1" class="node" cx="70" cy="110" r="20"></circle>
+          <circle id="n2" class="node" cx="70" cy="250" r="20"></circle>
+
+          <circle id="n3" class="node" cx="230" cy="80" r="20"></circle>
+          <circle id="n4" class="node" cx="230" cy="180" r="20"></circle>
+
+          <circle id="n5" class="node" cx="400" cy="110" r="20"></circle>
+          <circle id="n6" class="node" cx="400" cy="250" r="20"></circle>
+
+          <text x="50" y="45" font-size="18" font-weight="bold" fill="#475569">Eingabe</text>
+          <text x="185" y="45" font-size="18" font-weight="bold" fill="#475569">Hidden</text>
+          <text x="375" y="45" font-size="18" font-weight="bold" fill="#475569">Ausgabe</text>
+        </svg>
+      </div>
+
+      <div class="panel right-panel">
+        <div id="out-triangle" class="output-item inactive">Dreieck</div>
+        <div id="out-circle" class="output-item inactive">Kreis</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <button id="recognizeBtn">Erkennen</button>
+    </div>
+    
+  </div>
+
+  <script>
+    const options = document.querySelectorAll('.shape-option');
+    const radios = document.querySelectorAll('input[name="shape"]');
+    const statusEl = document.getElementById('status');
+    const recognizeBtn = document.getElementById('recognizeBtn');
+
+    const allNodes = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'];
+    const allEdges = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
+
+    function updateSelectedCard() {
+      options.forEach(option => {
+        const radio = option.querySelector('input');
+        option.classList.toggle('selected', radio.checked);
+      });
+    }
+
+    radios.forEach(radio => {
+      radio.addEventListener('change', updateSelectedCard);
+    });
+
+    function resetNetwork() {
+      allNodes.forEach(id => {
+        document.getElementById(id).classList.remove('active', 'output-active');
+      });
+      allEdges.forEach(id => {
+        document.getElementById(id).classList.remove('active');
+      });
+      document.getElementById('out-triangle').classList.remove('active');
+      document.getElementById('out-circle').classList.remove('active');
+      document.getElementById('out-triangle').classList.add('inactive');
+      document.getElementById('out-circle').classList.add('inactive');
+    }
+
+    function activate(ids, className = 'active') {
+      ids.forEach(id => document.getElementById(id).classList.add(className));
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function runRecognition() {
+      const selected = document.querySelector('input[name="shape"]:checked').value;
+      resetNetwork();
+
+      statusEl.textContent = 'Das Bild wird in das neuronale Netz eingespeist...';
+
+      if (selected === 'triangle') {
+        activate(['n1']);
+        activate(['e1', 'e2']);
+        await wait(500);
+        activate(['n3', 'n4']);
+        statusEl.textContent = 'Merkmale für Dreieck werden erkannt...';
+        await wait(600);
+        activate(['e5', 'e7']);
+        await wait(500);
+        document.getElementById('n5').classList.add('output-active');
+        document.getElementById('out-triangle').classList.remove('inactive');
+        document.getElementById('out-triangle').classList.add('active');
+        statusEl.textContent = 'Ergebnis: Das ausgewählte Bild wurde als Dreieck erkannt.';
+      } else {
+        activate(['n2']);
+        activate(['e3', 'e4']);
+        await wait(500);
+        activate(['n3', 'n4']);
+        statusEl.textContent = 'Merkmale für Kreis werden erkannt...';
+        await wait(600);
+        activate(['e6', 'e8']);
+        await wait(500);
+        document.getElementById('n6').classList.add('output-active');
+        document.getElementById('out-circle').classList.remove('inactive');
+        document.getElementById('out-circle').classList.add('active');
+        statusEl.textContent = 'Ergebnis: Das ausgewählte Bild wurde als Kreis erkannt.';
+      }
+    }
+
+    recognizeBtn.addEventListener('click', runRecognition);
+    updateSelectedCard();
+  </script>
+</body>
+</html>
